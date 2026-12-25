@@ -1,0 +1,44 @@
+# Jenkins settings for this project, loaded at start-up by the Configuration as Code plugin.
+# Passwords are read from private files on the server and are not stored here.
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - usernamePassword:
+              scope: GLOBAL
+              id: "dockerhub"
+              description: "Docker Hub access token"
+              username: "hamzahwaqar"
+              password: "${DOCKERHUB_TOKEN}"
+          - usernamePassword:
+              scope: GLOBAL
+              id: "shop-db"
+              description: "Database login for Mini Shop"
+              username: "shop"
+              password: "${SHOP_DB_PASSWORD}"
+          - string:
+              scope: GLOBAL
+              id: "grafana-admin"
+              description: "Grafana admin password"
+              secret: "${GRAFANA_ADMIN_PASSWORD}"
+
+jobs:
+  - script: |
+      pipelineJob('shop-microservices') {
+        description('Build, test and deploy Mini Shop to Kubernetes, with monitoring')
+        properties {
+          // Start a build when the GitHub webhook reports a push
+          pipelineTriggers { triggers { githubPush() } }
+        }
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('https://github.com/HamzaWaqar82/shop-microservices.git') }
+                branch('*/main')
+              }
+            }
+            scriptPath('Jenkinsfile')
+          }
+        }
+      }

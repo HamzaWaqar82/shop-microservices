@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Products</h1>
+{% if error %}<p class="message error" id="error">{{ error }}</p>{% endif %}
+<table id="products">
+  <tr><th>Product</th><th>Price (Rs)</th><th>In stock</th></tr>
+  {% for p in products %}
+  <tr data-id="{{ p.id }}"><td>{{ p.name }}</td><td>{{ p.price }}</td><td class="stock">{{ p.stock }}</td></tr>
+  {% endfor %}
+</table>
+<form action="/orders" method="post">
+  <label>Your name <input name="customer" id="customer"></label>
+  <label>Product
+    <select name="product_id" id="product">
+      {% for p in products %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Quantity <input name="quantity" id="quantity" type="number" value="1"></label>
+  <button id="order">Place order</button>
+</form>
+{% endblock %}

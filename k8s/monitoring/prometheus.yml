@@ -1,0 +1,48 @@
+# What Prometheus collects, and how often
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  # The shop's own metrics: request counts and response times
+  - job_name: shop
+    kubernetes_sd_configs:
+      - role: pod
+        namespaces:
+          names: [shop]
+    relabel_configs:
+      # Keep only running pods that ask to be scraped
+      - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+        action: keep
+        regex: "true"
+      - source_labels: [__meta_kubernetes_pod_phase]
+        action: keep
+        regex: Running
+      # Use the port from the annotation
+      - source_labels: [__meta_kubernetes_pod_ip, __meta_kubernetes_pod_annotation_prometheus_io_port]
+        separator: ":"
+        target_label: __address__
+      - source_labels: [__meta_kubernetes_pod_label_app]
+        target_label: app
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: pod
+
+  # CPU and memory of every container, measured by the kubelet
+  - job_name: containers
+    scheme: https
+    metrics_path: /metrics/cadvisor
+    bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+    tls_config:
+      # Minikube's kubelet uses a self-signed certificate
+      insecure_skip_verify: true
+    kubernetes_sd_configs:
+      - role: node
+
+  # State of Kubernetes objects: replicas, restarts, pod readiness, autoscalers
+  - job_name: kube-state-metrics
+    static_configs:
+      - targets: [kube-state-metrics:8080]
+
+  - job_name: prometheus
+    static_configs:
+      - targets: [localhost:9090]

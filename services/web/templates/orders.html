@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Orders - Mini Shop{% endblock %}
+{% block content %}
+<h1>Latest orders</h1>
+{% if placed %}<p class="message" id="placed">Order {{ placed }} was placed</p>{% endif %}
+<table id="orders">
+  <tr><th>Order</th><th>Customer</th><th>Product</th><th>Quantity</th><th>Total (Rs)</th></tr>
+  {% for o in orders %}
+  <tr><td>{{ o.id }}</td><td>{{ o.customer }}</td><td>{{ o.product }}</td><td>{{ o.quantity }}</td><td>{{ o.total }}</td></tr>
+  {% else %}
+  <tr><td colspan="5">No orders yet</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: shop
+spec:
+  # No "replicas" here: the autoscaler sets the number of pods
+  selector:
+    matchLabels: {app: web}
+  # Start a new pod before stopping an old one, so the service is never down
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  minReadySeconds: 5
+  template:
+    metadata:
+      labels: {app: web}
+      annotations:
+        # Prometheus collects metrics from pods with these annotations
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "5000"
+    spec:
+      containers:
+        - name: web
+          # The pipeline fills in the Docker Hub account and the build number
+          image: REGISTRY/shop-web:TAG
+          ports:
+            - containerPort: 5000
+          env:
+            - name: APP_VERSION
+              value: "TAG"
+            - name: CATALOG_URL
+              value: http://catalog:5001
+            - name: ORDERS_URL
+              value: http://orders:5002
+          # Send traffic only to pods that are ready
+          readinessProbe:
+            httpGet: {path: /health, port: 5000}
+            periodSeconds: 5
+            timeoutSeconds: 4
+          # Restart the container when it stops answering
+          livenessProbe:
+            httpGet: {path: /health, port: 5000}
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          lifecycle:
+            preStop:
+              # Finish open requests while traffic moves to the other pods
+              sleep: {seconds: 5}
+          resources:
+            requests: {cpu: 100m, memory: 64Mi}
+            limits: {cpu: 250m, memory: 160Mi}
+---
+# NodePort also opens port 30090 on the Minikube node, for access from outside
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: shop
+spec:
+  type: NodePort
+  selector: {app: web}
+  ports:
+    - port: 80
+      targetPort: 5000
+      nodePort: 30090

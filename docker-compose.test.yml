@@ -1,0 +1,54 @@
+# A temporary copy of the whole application, used only by the functional tests
+services:
+  db:
+    image: postgres:17-alpine
+    environment: &db
+      POSTGRES_DB: shop
+      POSTGRES_USER: shop
+      # Test database only: it has no port open to the outside and is deleted after the tests
+      POSTGRES_PASSWORD: test-only
+
+  catalog:
+    image: ${REGISTRY:-local}/shop-catalog:${TAG:-dev}
+    build: services/catalog
+    environment:
+      <<: *db
+      DB_HOST: db
+    depends_on: [db]
+
+  orders:
+    image: ${REGISTRY:-local}/shop-orders:${TAG:-dev}
+    build: services/orders
+    environment:
+      <<: *db
+      DB_HOST: db
+      CATALOG_URL: http://catalog:5001
+    depends_on: [db, catalog]
+
+  web:
+    image: ${REGISTRY:-local}/shop-web:${TAG:-dev}
+    build: services/web
+    environment:
+      APP_VERSION: ${TAG:-dev}
+      CATALOG_URL: http://catalog:5001
+      ORDERS_URL: http://orders:5002
+    depends_on: [catalog, orders]
+    healthcheck:
+      # Healthy when the home page works, which also needs the catalog and the database
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:5000/')"]
+      interval: 2s
+      retries: 30
+
+  selenium:
+    image: shop-functional-tests:${TAG:-dev}
+    build: tests/functional
+    profiles: [test]
+    user: "${TEST_USER:-1000:1000}"
+    shm_size: 1gb
+    environment:
+      BASE_URL: http://web:5000
+    volumes:
+      - ./reports/functional:/reports
+    depends_on:
+      web:
+        condition: service_healthy

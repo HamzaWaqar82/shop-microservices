@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog
+  namespace: shop
+spec:
+  # No "replicas" here: the autoscaler sets the number of pods
+  selector:
+    matchLabels: {app: catalog}
+  # Start a new pod before stopping an old one, so the service is never down
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  minReadySeconds: 5
+  template:
+    metadata:
+      labels: {app: catalog}
+      annotations:
+        # Prometheus collects metrics from pods with these annotations
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "5001"
+    spec:
+      containers:
+        - name: catalog
+          # The pipeline fills in the Docker Hub account and the build number
+          image: REGISTRY/shop-catalog:TAG
+          ports:
+            - containerPort: 5001
+          envFrom:
+            - secretRef: {name: shop-db}
+          env:
+            - name: DB_HOST
+              value: db
+          # Send traffic only to pods that are ready
+          readinessProbe:
+            httpGet: {path: /ready, port: 5001}
+            periodSeconds: 5
+            timeoutSeconds: 4
+          # Restart the container when it stops answering
+          livenessProbe:
+            httpGet: {path: /health, port: 5001}
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          lifecycle:
+            preStop:
+              # Finish open requests while traffic moves to the other pods
+              sleep: {seconds: 5}
+          resources:
+            requests: {cpu: 100m, memory: 64Mi}
+            limits: {cpu: 250m, memory: 160Mi}
+---
+# One stable name for all catalog pods inside the cluster
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalog
+  namespace: shop
+spec:
+  selector: {app: catalog}
+  ports:
+    - port: 5001
