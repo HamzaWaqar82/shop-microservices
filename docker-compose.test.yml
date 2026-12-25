@@ -34,8 +34,8 @@ services:
       ORDERS_URL: http://orders:5002
     depends_on: [catalog, orders]
     healthcheck:
-      # Healthy when the home page works, which also needs the catalog and the database
-      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:5000/')"]
+      # Healthy when both pages work, which needs every service and the database
+      test: ["CMD", "python", "-c", "import urllib.request as u; [u.urlopen('http://localhost:5000' + p) for p in ('/', '/orders')]"]
       interval: 2s
       retries: 30
 

@@ -9,6 +9,7 @@ from waitress import serve
 
 from app import create_app
 from catalog_client import CatalogClient
+from db import pool
 from store import OrderStore
 
 
@@ -31,4 +32,7 @@ if __name__ == "__main__":
     wait_for_database(orders)
     client = CatalogClient(os.environ["CATALOG_URL"])
     print("Orders service listening on port 5002", flush=True)
-    serve(create_app(orders, client), host="0.0.0.0", port=5002, threads=8)
+    try:
+        serve(create_app(orders, client), host="0.0.0.0", port=5002, threads=8)
+    finally:
+        pool.close()

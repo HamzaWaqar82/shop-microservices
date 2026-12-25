@@ -7,6 +7,7 @@ import psycopg
 from waitress import serve
 
 from app import create_app
+from db import pool
 from store import ProductStore
 
 
@@ -28,4 +29,7 @@ if __name__ == "__main__":
     products = ProductStore()
     wait_for_database(products)
     print("Catalog service listening on port 5001", flush=True)
-    serve(create_app(products), host="0.0.0.0", port=5001, threads=8)
+    try:
+        serve(create_app(products), host="0.0.0.0", port=5001, threads=8)
+    finally:
+        pool.close()

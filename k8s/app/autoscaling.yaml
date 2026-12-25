@@ -8,7 +8,8 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: web
-  minReplicas: 1
+  # Two pods, so the service stays available when one fails
+  minReplicas: 2
   maxReplicas: 5
   metrics:
     # Aim for an average of 60% of the requested CPU (60m of 100m) in each pod
@@ -33,7 +34,8 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: catalog
-  minReplicas: 1
+  # Two pods, so the service stays available when one fails
+  minReplicas: 2
   maxReplicas: 4
   metrics:
     # Aim for an average of 60% of the requested CPU (60m of 100m) in each pod
