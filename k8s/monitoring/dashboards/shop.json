@@ -329,7 +329,7 @@
   {
    "id": 8,
    "type": "timeseries",
-   "title": "Average CPU use compared with the autoscaler target (60%)",
+   "title": "Average CPU use compared with the autoscaler target (100%)",
    "datasource": {
     "type": "prometheus",
     "uid": "prometheus"
@@ -371,7 +371,7 @@
       "type": "prometheus",
       "uid": "prometheus"
      },
-     "expr": "vector(60)",
+     "expr": "vector(100)",
      "legendFormat": "target"
     }
    ],

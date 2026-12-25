@@ -12,13 +12,13 @@ spec:
   minReplicas: 2
   maxReplicas: 5
   metrics:
-    # Aim for an average of 60% of the requested CPU (60m of 100m) in each pod
+    # Add pods when they use more CPU on average than they requested (50m)
     - type: Resource
       resource:
         name: cpu
         target:
           type: Utilization
-          averageUtilization: 60
+          averageUtilization: 100
   behavior:
     # Wait 60 seconds before removing pods (the default is 300)
     scaleDown:
@@ -38,13 +38,13 @@ spec:
   minReplicas: 2
   maxReplicas: 4
   metrics:
-    # Aim for an average of 60% of the requested CPU (60m of 100m) in each pod
+    # Add pods when they use more CPU on average than they requested (50m)
     - type: Resource
       resource:
         name: cpu
         target:
           type: Utilization
-          averageUtilization: 60
+          averageUtilization: 100
   behavior:
     # Wait 60 seconds before removing pods (the default is 300)
     scaleDown:
