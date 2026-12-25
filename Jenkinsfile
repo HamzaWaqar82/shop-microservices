@@ -10,15 +10,15 @@ pipeline {
     }
 
     parameters {
-        booleanParam(name: 'KEEP_RUNNING', defaultValue: false,
-            description: 'Skip the cleanup, so the application and its monitoring stay available')
-        string(name: 'CLEANUP_DELAY_MINUTES', defaultValue: '5',
-            description: 'How long to wait before the cleanup')
+        string(name: 'CLEANUP_DELAY_MINUTES', defaultValue: '40',
+            description: 'How long the application stays available before the cleanup')
     }
 
     options {
         skipDefaultCheckout()
-        disableConcurrentBuilds()
+        // A new push replaces a build that is still waiting for its cleanup, so the
+        // new version is rolled out while the old one is running
+        disableConcurrentBuilds(abortPrevious: true)
         timestamps()
         timeout(time: 90, unit: 'MINUTES')
         buildDiscarder(logRotator(numToKeepStr: '20'))
@@ -206,7 +206,6 @@ Checkout:   successful"""
         }
 
         stage('8. Cleanup') {
-            when { expression { !params.KEEP_RUNNING } }
             steps {
                 echo "Waiting ${params.CLEANUP_DELAY_MINUTES} minutes, so the application and dashboards can be checked"
                 sleep(time: params.CLEANUP_DELAY_MINUTES.toInteger(), unit: 'MINUTES')
