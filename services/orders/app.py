@@ -45,7 +45,7 @@ def create_app(store, catalog):
             return jsonify(error="The catalog is not available"), 503
         try:
             order = store.add(
-                customer, product["name"], quantity, product["price"]
+                customer, product["name"], quantity, product["price"] * quantity
             )
         except Exception:
             catalog.release(product_id, quantity)
